@@ -6,7 +6,7 @@ using LiveStockMarket.Patches;
 using LiveStockMarket.Systems;
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Live-Stock Market  v1.2.0 — sheep, pigs and bigger herds for Farthest Frontier. By SageDragoon.
+//  Live-Stock Market  v1.2.1 — sheep, pigs and bigger herds for Farthest Frontier. By SageDragoon.
 //
 //  • Goat barns get a Goats / Sheep switch (buttons on the barn portrait). A
 //    Sheep barn is named "Sheep Barn", its animals wear a sheep model, and its
@@ -28,7 +28,7 @@ using LiveStockMarket.Systems;
 //  building-work-modes, skinned-mesh-swap-on-vanilla-rig).
 // ─────────────────────────────────────────────────────────────────────────────
 
-[assembly: MelonInfo(typeof(LiveStockMarket.LiveStockMarketMod), "Live-Stock Market", "1.2.0", "SageDragoon")]
+[assembly: MelonInfo(typeof(LiveStockMarket.LiveStockMarketMod), "Live-Stock Market", "1.2.1", "SageDragoon")]
 [assembly: MelonGame("Crate Entertainment", "Farthest Frontier")]
 
 namespace LiveStockMarket
@@ -36,7 +36,7 @@ namespace LiveStockMarket
     public class LiveStockMarketMod : MelonMod
     {
         internal const string DisplayName = "Live-Stock Market";
-        internal const string Version     = "1.2.0";
+        internal const string Version     = "1.2.1";
         internal const string HarmonyId   = "com.sagedragoon.livestockmarket";
         internal const string LogTag      = "[LSM]";
 

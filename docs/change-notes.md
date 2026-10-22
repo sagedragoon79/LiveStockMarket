@@ -2,6 +2,15 @@
 
 Newest first. Paste the BBCode block of a version into the Workshop change note when publishing it.
 
+## 1.2.1 — October 21, 2026
+
+```
+[h2]1.2.1 — Armor fix[/h2]
+[list]
+[*]Fixed: archers, light infantry and other soldiers who wear the hide coat as armor, and tower guards, showed a missing armor icon and never fetched a hide coat while wearing a Winter Cloak. The cloak no longer stands in for the hide coat on soldiers and guards, so they fetch a real hide coat for armor as in the base game, and guards are no longer offered cloaks. Everyone else still wears the cloak as a warmer hide coat.
+[/list]
+```
+
 ## 1.2.0 — September 29, 2026
 
 ```

@@ -119,5 +119,6 @@ Farthest Frontier has no graceful path for items it does not know. Before removi
 [*]The sheep's fleece shades a little unevenly at some angles, and the barn's grazing, herd-size and divide buttons keep their goat artwork.
 [*]A pig's coat is rolled again each time the save loads, and an idle pig stands still.
 [*]A walking pig's legs move slower than the ground it covers: its walk has a shorter stride than the goat's, and pigs travel at the goat's speed.
+[*]Soldiers and tower guards wear the hide coat as armor, so a Winter Cloak never takes its place for them.
 [/list]
 ```

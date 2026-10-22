@@ -112,6 +112,7 @@ All in the `LiveStockMarket` section of `MelonPreferences.cfg`. "Live" means the
 - A pig's coat (pink, black or spotted) is rolled again each time the save loads, and an idle pig stands still: there is no fidget animation.
 - A walking pig's legs move slower than the ground it covers. Its walk clip has a much shorter stride than the goat's, and pigs travel at the goat's speed.
 - A building window that is open while you change a capacity setting keeps the old herd-size maximum until you reopen it.
+- Soldiers and tower guards wear the hide coat as armor, so a Winter Cloak never takes its place for them. They fetch a hide coat even while wearing a cloak.
 
 ## Removing the mod
 

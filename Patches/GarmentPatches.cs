@@ -53,7 +53,8 @@ namespace LiveStockMarket.Patches
             public SingleItemRequest Boots, Cloak, Clothes;
         }
 
-        private static readonly HashSet<ItemStorage> _villagerInventories = new HashSet<ItemStorage>();
+        /// <summary>Villager permanent inventories and their owners (the owner decides whether the cloak may stand in for the hide coat).</summary>
+        private static readonly Dictionary<ItemStorage, Villager> _villagerInventories = new Dictionary<ItemStorage, Villager>();
         private static readonly ConditionalWeakTable<VillagerItemRequester, WinterSeek> _seeks = new ConditionalWeakTable<VillagerItemRequester, WinterSeek>();
         private static readonly Dictionary<ItemID, Item> _garmentItems = new Dictionary<ItemID, Item>();
 
@@ -167,11 +168,37 @@ namespace LiveStockMarket.Patches
         }
 
         // ── Inventory substitution (villager inventories only) ────────────────
+        /// <summary>
+        /// Whether a garment stands in for its vanilla item in this inventory. Only villager
+        /// inventories, and never the Winter Cloak for a villager who wears the hide coat as
+        /// armor (1.2.1 fix, player report): soldiers list the hide coat in their soldier type's
+        /// armor priority and guards in their missing-armor check, so a cloak counted as a hide
+        /// coat satisfied the armor seek (soldiers never fetched one) while the missing-armor
+        /// check, which counts Villager.armorItems directly, still reported no armor. Without the
+        /// stand-in they fetch a real hide coat, as in vanilla; the cloak keeps its warmth
+        /// through ExposureClothingBonusPostfix, which reads the garment directly.
+        /// </summary>
+        private static bool Substitutes(ItemStorage inventory, ModItemDef garment)
+        {
+            if (!_villagerInventories.TryGetValue(inventory, out var villager)) return false;
+            return garment != GarmentItems.WinterCloak || !WearsCoatAsArmor(villager);
+        }
+
+        /// <summary>Soldiers (and recruits on their way) and guards: the hide coat is their armor.</summary>
+        internal static bool WearsCoatAsArmor(Villager villager)
+        {
+            if (villager == null) return false;
+            var occupation = villager.GetOccupation();
+            return occupation == VillagerOccupation.Occupation.Soldier
+                || occupation == VillagerOccupation.Occupation.TransitionToSoldier
+                || occupation == VillagerOccupation.Occupation.Guard;
+        }
+
         private static void GetItemCountPostfix(ItemStorage __instance, Item item, ref uint __result)
         {
             if (__result != 0 || item == null) return;
             var garment = GarmentItems.ForVanilla(item.itemID);
-            if (garment == null || !_villagerInventories.Contains(__instance)) return;
+            if (garment == null || !Substitutes(__instance, garment)) return;
             __result = __instance.GetItemCount(garment.Id);   // the ItemID overload's postfix ignores garment ids
         }
 
@@ -179,7 +206,7 @@ namespace LiveStockMarket.Patches
         {
             if (__result != 0) return;
             var garment = GarmentItems.ForVanilla(itemID);
-            if (garment == null || !_villagerInventories.Contains(__instance)) return;
+            if (garment == null || !Substitutes(__instance, garment)) return;
             __result = __instance.GetItemCount(garment.Id);
         }
 
@@ -187,7 +214,7 @@ namespace LiveStockMarket.Patches
         {
             if (item == null) return;
             var garment = GarmentItems.ForVanilla(item.itemID);
-            if (garment == null || !_villagerInventories.Contains(__instance)) return;
+            if (garment == null || !Substitutes(__instance, garment)) return;
             var garmentItem = GarmentItem(garment);
             if (garmentItem == null) return;
             float intact = __instance.GetTotalPercentIntact(garmentItem);   // re-entrant call: garment id → early out
@@ -258,7 +285,7 @@ namespace LiveStockMarket.Patches
                 var villager = _villagerProp?.GetValue(__instance, null) as Villager;
                 var requester = _requesterProp?.GetValue(__instance, null) as LogisticsRequester;
                 if (villager == null || villager.permanentInventory == null || requester == null) return;
-                _villagerInventories.Add(villager.permanentInventory);
+                _villagerInventories[villager.permanentInventory] = villager;
 
                 // Clothing errands are urgent (see ClothingTag). Independent of the mod items.
                 MarkUrgent(_seekShoesProp?.GetValue(__instance, null) as LogisticsRequest);
@@ -432,7 +459,7 @@ namespace LiveStockMarket.Patches
                 bool coatEligible = _coatEligibleProp != null && (bool)_coatEligibleProp.GetValue(requester, null);
                 Set(seek.Boots,   seek.Villager.ShouldSeekShoes());
                 Set(seek.Clothes, seek.Villager.ShouldSeekLinenClothes());
-                Set(seek.Cloak,   coatEligible && seek.Villager.ShouldSeekCoat());
+                Set(seek.Cloak,   coatEligible && !WearsCoatAsArmor(seek.Villager) && seek.Villager.ShouldSeekCoat());
             }
             catch (Exception ex)
             {
