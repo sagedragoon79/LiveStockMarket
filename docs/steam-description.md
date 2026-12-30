@@ -6,7 +6,7 @@
 
 ```
 [h1]Live-Stock Market[/h1]
-Sheep, pigs and bigger herds for Farthest Frontier v1.1.x. Any goat barn can keep goats, sheep or pigs: shear wool and turn it into warmer clothing, or let pigs root up mushrooms in the woods and butcher them for more meat and tallow. Every livestock building can hold up to twice its vanilla herd.
+Sheep, pigs and bigger herds for Farthest Frontier v1.1.x and the 1.2 playtest. Any goat barn can keep goats, sheep or pigs: shear wool and turn it into warmer clothing, or let pigs root up mushrooms in the woods and butcher them for more meat and tallow. Every livestock building can hold up to twice its vanilla herd.
 
 [h2]The Problem[/h2]
 Goats give milk and meat, and that is the end of the small-livestock story. There is no wool, nothing warmer than a hide coat, no animal that earns its keep in the woods, and no reason to build a second barn once the cheese is flowing.
@@ -17,8 +17,8 @@ Goats give milk and meat, and that is the end of the small-livestock story. Ther
 Every goat barn, both tiers, gets [b]Goats / Sheep / Pigs[/b] buttons on its portrait.
 [list]
 [*]Switch the barn and its animals change with it. Newborns and goats bought from traders arrive as whatever the barn keeps.
-[*]The barn's name, the barn window, and each animal's name, icon and portrait follow the choice: Sheep Barn, Pig Barn, Large Pig Barn.
-[*]Switch back to Goats and everything returns to vanilla. The choice is saved with the barn.
+[*]The barn's name, window and map badge and each animal's name, icon and portrait follow the choice.
+[*]Switch back to Goats and everything returns to vanilla. The choice is saved with the barn and survives a relocation or upgrade.
 [/list]
 
 [h2]Bigger Herds[/h2]
@@ -34,7 +34,8 @@ Every goat barn, both tiers, gets [b]Goats / Sheep / Pigs[/b] buttons on its por
 [*]In a Sheep Barn the herders shear wool in season instead of milking, and their task reads "Shearing Sheep".
 [*]Sheep grow a fleece over the year (240 days by default) and are shorn during the shearing season, days 78 to 200 by default, once per year.
 [*]A fully grown fleece yields 4 wool per sheep; a younger fleece yields proportionally less.
-[*]Fleece growth banks across a switch to Goats and back, so flipping the barn does not cheat the calendar.
+[*]Fleece growth banks across a switch to Goats and back.
+[*]A butchered sheep gives 1.25x the meat and 1.5x the tallow of a goat, plus the wool on its back.
 [/list]
 
 [h2]Wool[/h2]
@@ -87,7 +88,7 @@ The Candle Shop gets a second candle recipe beside the vanilla one: 4 tallow in 
 With [b]Keep Clarity[/b] installed, everything is in its F10 panel under Live-Stock Market; otherwise edit UserData/MelonPreferences.cfg.
 [list]
 [*][b]Garments[/b] — warmth multiplier, wool per garment, input multiplier, price multiplier.
-[*][b]Shearing[/b] — season start and end, cooldown, wool per sheep, fleece growth days, worker seconds per wool, barn wool capacity.
+[*][b]Sheep[/b] — season start and end, cooldown, wool per sheep, fleece growth days, worker seconds per wool, barn wool capacity, meat, tallow and hide multipliers.
 [*][b]Pigs[/b] — meat, tallow, hide, breeding and waste multipliers, mushrooms per pig per day, trees for the full yield, mushroom capacity.
 [*][b]Sounds[/b] — pig sounds on or off, grunt volume, breathing volume, grunt interval, range, click sound on or off and which grunt it plays.
 [*][b]Capacity[/b] — cow barn, goat barn, chicken coop, stable, dog kennel and cat kennel, 1x to 2x.
@@ -98,7 +99,7 @@ All but the price multiplier, the tallow candle switch and the master switch app
 
 [h2]Compatibility[/h2]
 [list]
-[*]Farthest Frontier v1.1.x (Mono), MelonLoader 0.7.
+[*]Farthest Frontier v1.1.x and the 1.2 playtest (Mono), MelonLoader 0.7.
 [*]Safe to add to an existing save. Storehouses accept wool and the garments automatically; on an older save, tick them once in the Trading Center's filter.
 [*]Touches only goat barns, the maximum herd size of livestock buildings, the three clothing producers, the Candle Shop's recipe list, storage filters, merchants, the Trading Center's keep-in-stock list and the villager clothing checks. Mods that replace those systems outright may conflict; Keep Clarity is optional and supported.
 [/list]
@@ -110,12 +111,10 @@ All but the price multiplier, the tallow candle switch and the master switch app
 [/list]
 
 [h2]Removing the mod[/h2]
-Farthest Frontier has no graceful path for items it does not know. Before removing the mod from a save: switch every Sheep and Pig barn back to Goats, set every capacity back to 1x and let the herds shrink, set the quota and production limits of wool and the three garments back to automatic, use up or sell all wool and garments, turn the tallow candle recipe off and let its work order finish, then save. Mushrooms are a vanilla item and need no cleanup. A save that still holds wool or garments, or that ever had their quota changed, will not load cleanly without the mod.
+Farthest Frontier has no graceful path for items it does not know, so convert a save before you take the mod out: load it, turn on [b]Prepare For Removal[/b] (Keep Clarity's F10 panel, or PrepareForRemoval = true in UserData/MelonPreferences.cfg), save to a new slot, then unsubscribe. Sheep and Pig barns become goat barns, wool becomes hides, the garments become shoes, hide coats and linen clothes, and the mod's recipes, quotas and filters are cleared. Herds above the vanilla size go to the butcher, so build more barns and divide them first to keep the animals. Only the open save is affected.
 
 [h2]Known Limitations[/h2]
 [list]
-[*]A relocated Sheep or Pig barn comes back as a goat barn; switch it again.
-[*]Slaughtering a sheep yields the goat's meat, hide and tallow.
 [*]The sheep's fleece shades a little unevenly at some angles, and the barn's grazing, herd-size and divide buttons keep their goat artwork.
 [*]A pig's coat is rolled again each time the save loads, and an idle pig stands still.
 [*]A walking pig's legs move slower than the ground it covers: its walk has a shorter stride than the goat's, and pigs travel at the goat's speed.

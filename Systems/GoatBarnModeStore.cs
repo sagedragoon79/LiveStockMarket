@@ -88,6 +88,13 @@ namespace LiveStockMarket.Systems
             _modes[BuildKey(pos)] = mode;
         }
 
+        /// <summary>Drops the mode recorded for a spot the barn is moving away from,
+        /// so a building placed there later starts as Goats (RelocationPatches).</summary>
+        public static void ForgetPosition(Vector3 pos)
+        {
+            _modes.Remove(BuildKey(pos));
+        }
+
         /// <summary>Number of barns with a recorded mode (diagnostics).</summary>
         public static int Count => _modes.Count;
     }

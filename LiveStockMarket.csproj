@@ -152,6 +152,9 @@
     <Compile Include="Systems\LivestockCapacity.cs" />
     <Compile Include="Patches\CapacityPatches.cs" />
     <Compile Include="Systems\AltRecipes.cs" />
+    <Compile Include="Systems\Butchering.cs" />
+    <Compile Include="Patches\RelocationPatches.cs" />
+    <Compile Include="Systems\RemovalPrep.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <!-- Self-contained single-DLL install: the wool icon rides inside the assembly.

@@ -35,6 +35,8 @@ namespace LiveStockMarket.Systems
         /// <summary>Tree count last reported in the log (−1 = never); the rate line repeats when it changes.</summary>
         public int LastTreesLogged = -1;
         public bool LoggedTruffleWinter;
+        /// <summary>Fractions of butchering bonuses carried to the next animal, per product. Not saved.</summary>
+        public readonly Dictionary<ItemID, float> ButcherCarry = new Dictionary<ItemID, float>();
 
         public static SheepBarnState Get(GoatBarn barn) => barn != null ? barn.GetComponent<SheepBarnState>() : null;
 
@@ -209,6 +211,9 @@ namespace LiveStockMarket.Systems
         /// <summary>Wool per sheep for the barn's current growth: proportional, capped at a full fleece.</summary>
         internal static int CurrentYield(SheepBarnState state)
             => Mathf.RoundToInt(WoolPerSheep * Mathf.Clamp01(state.SheepDays / (float)GrowthDays));
+
+        /// <summary>True on the days Sheep barns shear (season start through season end).</summary>
+        internal static bool InSeason(int dayOfYear) => dayOfYear >= SeasonStart && dayOfYear <= SeasonEnd;
 
         private static void UpdateSetupYield(SheepBarnState state)
         {

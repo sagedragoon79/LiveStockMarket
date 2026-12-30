@@ -6,7 +6,7 @@ using LiveStockMarket.Patches;
 using LiveStockMarket.Systems;
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Live-Stock Market  v1.2.1 — sheep, pigs and bigger herds for Farthest Frontier. By SageDragoon.
+//  Live-Stock Market  v1.3.0 — sheep, pigs and bigger herds for Farthest Frontier. By SageDragoon.
 //
 //  • Goat barns get a Goats / Sheep switch (buttons on the barn portrait). A
 //    Sheep barn is named "Sheep Barn", its animals wear a sheep model, and its
@@ -21,6 +21,8 @@ using LiveStockMarket.Systems;
 //    shoes, hide coats and linen clothes; villagers prefer them while in stock.
 //  • Herd capacity: every livestock building type (cow barn, goat barn, chicken
 //    coop, stable, dog and cat kennels) can hold up to twice its vanilla herd.
+//  • Prepare for removal: a switch that converts the open save (barns, wool,
+//    garments, recipes, quotas) so it loads in the game without the mod.
 //
 //  Layout: Systems/ (mode store, naming, shearing, items, recipes, visuals),
 //  Patches/ (Harmony). Plan and history: HANDOFF.md and docs/DEVELOPMENT.md.
@@ -28,7 +30,7 @@ using LiveStockMarket.Systems;
 //  building-work-modes, skinned-mesh-swap-on-vanilla-rig).
 // ─────────────────────────────────────────────────────────────────────────────
 
-[assembly: MelonInfo(typeof(LiveStockMarket.LiveStockMarketMod), "Live-Stock Market", "1.2.1", "SageDragoon")]
+[assembly: MelonInfo(typeof(LiveStockMarket.LiveStockMarketMod), "Live-Stock Market", "1.3.0", "SageDragoon")]
 [assembly: MelonGame("Crate Entertainment", "Farthest Frontier")]
 
 namespace LiveStockMarket
@@ -36,7 +38,7 @@ namespace LiveStockMarket
     public class LiveStockMarketMod : MelonMod
     {
         internal const string DisplayName = "Live-Stock Market";
-        internal const string Version     = "1.2.1";
+        internal const string Version     = "1.3.0";
         internal const string HarmonyId   = "com.sagedragoon.livestockmarket";
         internal const string LogTag      = "[LSM]";
 
@@ -55,6 +57,7 @@ namespace LiveStockMarket
         // dedup lines up (keep-clarity-mod-manager-api.md, "Mod ID conventions").
         internal static MelonPreferences_Category    cfgCategory;
         internal static MelonPreferences_Entry<bool> cfgModEnabled;
+        internal static MelonPreferences_Entry<bool> cfgPrepareForRemoval;   // acts on the open save; never armed across a restart
 
         // Garments.
         internal static MelonPreferences_Entry<float> cfgGarmentWarmthMultiplier;   // live
@@ -70,6 +73,10 @@ namespace LiveStockMarket
         internal static MelonPreferences_Entry<float> cfgWoolSecondsPerUnit;
         internal static MelonPreferences_Entry<int>   cfgWoolGrowthDays;
         internal static MelonPreferences_Entry<int>   cfgSheepBarnWoolCapacity;
+        // Sheep butchering (live).
+        internal static MelonPreferences_Entry<float> cfgSheepMeatMultiplier;
+        internal static MelonPreferences_Entry<float> cfgSheepTallowMultiplier;
+        internal static MelonPreferences_Entry<float> cfgSheepHideMultiplier;
 
         // Visuals (live).
         internal static MelonPreferences_Entry<bool> cfgSheepVisuals;        // sheep model, name, icon in Sheep barns
@@ -150,6 +157,15 @@ namespace LiveStockMarket
             cfgSheepBarnWoolCapacity = cfgCategory.CreateEntry("SheepBarnWoolCapacity", 300,
                 display_name: "Sheep Barn Wool Capacity",
                 description: "How much wool a Sheep barn holds before haulers must take it out. Milk uses 300. Applies live.");
+            cfgSheepMeatMultiplier = cfgCategory.CreateEntry("SheepMeatMultiplier", 1.25f,
+                display_name: "Sheep Meat Multiplier",
+                description: "Meat from a butchered sheep relative to a goat. The extra is added straight to the barn's output. Applies live.");
+            cfgSheepTallowMultiplier = cfgCategory.CreateEntry("SheepTallowMultiplier", 1.5f,
+                display_name: "Sheep Tallow Multiplier",
+                description: "Tallow from a butchered sheep relative to a goat. Applies live.");
+            cfgSheepHideMultiplier = cfgCategory.CreateEntry("SheepHideMultiplier", 1f,
+                display_name: "Sheep Hide Multiplier",
+                description: "Hide from a butchered sheep relative to a goat. A butchered sheep also yields the wool it has grown. Applies live.");
 
             cfgSheepVisuals = cfgCategory.CreateEntry("SheepVisuals", true,
                 display_name: "Sheep Model",
@@ -240,6 +256,14 @@ namespace LiveStockMarket
                 display_name: "Cat Kennel Capacity",
                 description: "Maximum number of cats in a kennel relative to vanilla, 1 to 2." + CapacityNote);
 
+            cfgPrepareForRemoval = cfgCategory.CreateEntry("PrepareForRemoval", false,
+                display_name: "Prepare For Removal",
+                description: "Turn on in a loaded game to make that save load without the mod: Sheep and Pig barns become goat barns, " +
+                             "wool becomes hides, the garments become shoes, hide coats and linen clothes, the mod's recipes, quotas and filters are cleared, " +
+                             "and every herd is held at its vanilla size. Herds above it go to the butcher over the next days, so build more barns and divide " +
+                             "the herds first if you want to keep the animals. Then save and remove the DLL. Acts on the open save only and turns off when " +
+                             "you load another game or restart.");
+
             // Optional soft dependency — renders the prefs in Keep Clarity's F10 panel.
             // "LiveStockMarket" sorts after "KeepClarity", so KC is already loaded here.
             KeepClarityIntegration.TryRegisterAll();
@@ -273,6 +297,7 @@ namespace LiveStockMarket
             GoatBarnLoadPatches.Register(HarmonyInst);       // load-phase hook: name + shearing setup re-apply
             GoatBarnNamePatches.Register(HarmonyInst);       // name re-apply when vanilla regenerates it (upgrade)
             GoatBarnModeButtonPatches.Register(HarmonyInst); // info-window buttons + live title
+            RelocationPatches.Register(HarmonyInst);         // mode and fleece follow a relocation or upgrade
 
             // ── Shearing ─────────────────────────────────────────────────────
             ShearingPatches.Register(HarmonyInst);           // harvest loop yields wool for Sheep barns
@@ -307,18 +332,26 @@ namespace LiveStockMarket
             foreach (var e in new[] { cfgCapacityCowBarn, cfgCapacityGoatBarn, cfgCapacityChickenCoop, cfgCapacityStable, cfgCapacityDogKennel, cfgCapacityCatKennel })
                 e.OnEntryValueChanged.Subscribe((oldValue, newValue) => LivestockCapacity.ApplyPrefs());
 
+            // ── Prepare for removal ──────────────────────────────────────────
+            RemovalPrep.Register(HarmonyInst);               // the switch, plus the save hooks it uses while on
+
             Log.Msg($"{LogTag} {DisplayName} v{Version} — loaded.");
         }
 
         public override void OnUpdate()
         {
-            if (cfgModEnabled != null && cfgModEnabled.Value) PigSounds.Tick();
+            if (cfgModEnabled != null && cfgModEnabled.Value)
+            {
+                PigSounds.Tick();
+                RemovalPrep.Tick();
+            }
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
             InMap = sceneName == "Map";
             PigSounds.OnSceneLoaded();
+            if (sceneName == "Map" || sceneName == "Frontier") RemovalPrep.OnSceneLoaded();   // a prepared session ends with its game
             if (!InMap) return;
 
             // Per-map reset. The Load postfix repopulates the store from the save

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
@@ -53,6 +54,14 @@ namespace LiveStockMarket.Systems
     internal static class ModItems
     {
         public const int IdHeadroomAboveMax = 16;
+
+        /// <summary>
+        /// The running game's ItemID.MAX, read from the loaded enum. Never write ItemID.MAX
+        /// in code: the compiler bakes the value of the build's game version into the DLL.
+        /// 1.2 added PestCarcass and Blueprints (MAX 90 → 92), and a 1.1-built DLL put wool
+        /// on Blueprints' ID.
+        /// </summary>
+        public static readonly int GameMaxId = Enum.GetValues(typeof(ItemID)).Cast<int>().Max();
 
         public static readonly List<ModItemDef> All = new List<ModItemDef>();
 
@@ -121,7 +130,7 @@ namespace LiveStockMarket.Systems
                 }
 
                 _registeredInto = setup;
-                LiveStockMarketMod.Log.Msg($"{Tag} ModItems: {ok} items registered into the item table (ItemID.MAX = {(int)ItemID.MAX}).");
+                LiveStockMarketMod.Log.Msg($"{Tag} ModItems: {ok} items registered into the item table (game ItemID.MAX = {GameMaxId}).");
                 return true;
             }
             catch (Exception ex)
@@ -149,7 +158,7 @@ namespace LiveStockMarket.Systems
                     _storageLimitRaised = true;
                     return;
                 }
-                int target = (int)ItemID.MAX + IdHeadroomAboveMax;
+                int target = GameMaxId + IdHeadroomAboveMax;
                 int current = (int)field.GetValue(null);
                 if (current < target)
                 {

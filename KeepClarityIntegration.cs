@@ -49,21 +49,28 @@ namespace LiveStockMarket
                 Reg("Garments", LiveStockMarketMod.cfgGarmentPriceMultiplier,
                     Meta("Price Multiplier", "Garment price = the replaced item's price times this.", min: 0.5f, max: 5f, step: 0.05f, restartRequired: true, order: 3));
 
-                // Shearing numbers, all live (they rewrite every Sheep barn's setup clone).
-                Reg("Shearing", LiveStockMarketMod.cfgShearSeasonStartDay,
+                // Shearing numbers, all live (they rewrite every Sheep barn's setup clone),
+                // then the butchering multipliers.
+                Reg("Sheep", LiveStockMarketMod.cfgShearSeasonStartDay,
                     Meta("Season Start (day of year)", "First day Sheep barns shear. Goat milking starts on 78.", min: 1, max: 365, step: 1, order: 0));
-                Reg("Shearing", LiveStockMarketMod.cfgShearSeasonEndDay,
+                Reg("Sheep", LiveStockMarketMod.cfgShearSeasonEndDay,
                     Meta("Season End (day of year)", "Last day Sheep barns shear.", min: 1, max: 365, step: 1, order: 1));
-                Reg("Shearing", LiveStockMarketMod.cfgShearCooldownDays,
+                Reg("Sheep", LiveStockMarketMod.cfgShearCooldownDays,
                     Meta("Cooldown (days)", "Days before a shorn sheep can be shorn again. 300 = once a year.", min: 1, max: 400, step: 1, order: 2));
-                Reg("Shearing", LiveStockMarketMod.cfgWoolPerSheep,
+                Reg("Sheep", LiveStockMarketMod.cfgWoolPerSheep,
                     Meta("Wool Per Sheep", "Yield of a fully grown fleece per shearing.", min: 0, max: 50, step: 1, order: 3));
-                Reg("Shearing", LiveStockMarketMod.cfgWoolGrowthDays,
+                Reg("Sheep", LiveStockMarketMod.cfgWoolGrowthDays,
                     Meta("Fleece Growth (days)", "Days in Sheep mode for a full fleece; proportional below that. Growth restarts the day after the season ends and banks across a switch to Goats.", min: 1, max: 730, step: 1, order: 4));
-                Reg("Shearing", LiveStockMarketMod.cfgWoolSecondsPerUnit,
+                Reg("Sheep", LiveStockMarketMod.cfgWoolSecondsPerUnit,
                     Meta("Worker Seconds Per Wool", "Herder time per unit of wool. Milk uses 10.", min: 1f, max: 600f, step: 1f, order: 5));
-                Reg("Shearing", LiveStockMarketMod.cfgSheepBarnWoolCapacity,
+                Reg("Sheep", LiveStockMarketMod.cfgSheepBarnWoolCapacity,
                     Meta("Sheep Barn Wool Capacity", "Wool a Sheep barn holds before haulers take it out. Milk uses 300.", min: 10, max: 5000, step: 10, order: 6));
+                Reg("Sheep", LiveStockMarketMod.cfgSheepMeatMultiplier,
+                    Meta("Meat Multiplier", "Meat from a butchered sheep relative to a goat. Live.", min: 0.5f, max: 5f, step: 0.25f, order: 7));
+                Reg("Sheep", LiveStockMarketMod.cfgSheepTallowMultiplier,
+                    Meta("Tallow Multiplier", "Tallow from a butchered sheep relative to a goat. Live.", min: 0.5f, max: 5f, step: 0.25f, order: 8));
+                Reg("Sheep", LiveStockMarketMod.cfgSheepHideMultiplier,
+                    Meta("Hide Multiplier", "Hide from a butchered sheep relative to a goat. A butchered sheep also yields the wool it has grown. Live.", min: 0.5f, max: 5f, step: 0.25f, order: 9));
 
                 Reg("Visuals", LiveStockMarketMod.cfgSheepVisuals,
                     Meta("Sheep Model", "Animals in a Sheep barn use the sheep model, name and icon. Off = goats keep their look. Live.", order: 0));
@@ -121,6 +128,14 @@ namespace LiveStockMarket
                     Meta("Dog Kennel", "Maximum number of dogs relative to vanilla." + capTip, min: 1f, max: 2f, step: 0.1f, order: 4));
                 Reg("Capacity", LiveStockMarketMod.cfgCapacityCatKennel,
                     Meta("Cat Kennel", "Maximum number of cats relative to vanilla." + capTip, min: 1f, max: 2f, step: 0.1f, order: 5));
+
+                Reg("Removal", LiveStockMarketMod.cfgPrepareForRemoval,
+                    Meta("Prepare For Removal",
+                        "Turn on in a loaded game before removing the mod from that save. Sheep and Pig barns become goat barns, wool becomes hides, " +
+                        "garments become shoes, hide coats and linen clothes, and the mod's recipes, quotas and filters are cleared. Every herd is held " +
+                        "at its vanilla size: herds above it go to the butcher over the next days, so build more barns and divide the herds first if you " +
+                        "want to keep the animals. Then save and remove the DLL. Only the open save is affected, and the switch turns off when you load " +
+                        "another game or restart.", order: 0));
 
                 Reg("Recipes", LiveStockMarketMod.cfgTallowCandleEnabled,
                     Meta("Tallow Candles", "A second Candle Shop recipe: tallow instead of wax.", restartRequired: true, order: 0));

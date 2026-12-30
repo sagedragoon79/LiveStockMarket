@@ -18,7 +18,7 @@ namespace LiveStockMarket.Systems
     ///     storage up to MushroomCapacity; no herder time.
     ///   • Butchering: a pig yields the goat carcass as usual plus a bonus added straight
     ///     to the barn's output: (multiplier − 1) × the carcass recipe's amount, per
-    ///     product (meat, tallow, hide).
+    ///     product (meat, tallow, hide). The code lives in Butchering, shared with sheep.
     ///   • Breeding: the goat's breeding curves scaled by BreedingMultiplier.
     ///   • Waste: the goat's poop interval shortened by WasteMultiplier (30 days → 20 at
     ///     1.5x); the per-animal batch scales only when the interval can't express the
@@ -41,8 +41,7 @@ namespace LiveStockMarket.Systems
         private const int SpringStart = 78;    // TimeManager.FIRST_DAY_OF_SPRING
         private const int WinterStart = 355;   // TimeManager.FIRST_DAY_OF_WINTER
 
-        private static readonly FieldInfo  ManuDefByStatus = AccessTools.Field(typeof(LivestockBuilding), "manuDefByStatus");
-        private static readonly MethodInfo GrazingRect     = AccessTools.Method(typeof(Herd), "GetGrazingAreaRect");
+        private static readonly MethodInfo GrazingRect = AccessTools.Method(typeof(Herd), "GetGrazingAreaRect");
         private static bool _loggedMissing;
 
         // ── setup clone ──────────────────────────────────────────────────────
@@ -160,46 +159,6 @@ namespace LiveStockMarket.Systems
                 LogMissing("tree count failed: " + ex.Message);
                 return 0;
             }
-        }
-
-        // ── butchering (prefix on SlaughterAnimalInHerd, before vanilla adds the carcass) ──
-        public static void OnSlaughter(GoatBarn barn, LivestockAnimal animal)
-        {
-            try
-            {
-                if (barn == null || animal == null || !GoatBarnModeStore.IsPigs(barn)) return;
-                var herd = barn.herd;
-                if (herd == null || !animal.isFullyGrown || herd.animalsInHerdRO == null || !herd.animalsInHerdRO.Contains(animal)) return;
-                PigSounds.PlaySqueal(animal.transform.position);   // its last sound; the object is destroyed by vanilla right after
-                var byStatus = ManuDefByStatus?.GetValue(barn) as Dictionary<LivestockHealthStatus, ManufactureDefinition>;
-                if (byStatus == null) { LogMissing("manuDefByStatus not found"); return; }
-                if (!byStatus.TryGetValue(herd.healthStatusIndicator, out var def) || def == null || def.producedItems == null || barn.storage == null) return;
-
-                var parts = new List<string>();
-                foreach (var p in def.producedItems)
-                {
-                    if (p == null || p.item == null) continue;
-                    float mult = MultiplierFor(p.item.itemID);
-                    int bonus = Mathf.RoundToInt((mult - 1f) * p.numItemsProduced);
-                    if (bonus <= 0) continue;
-                    uint added = barn.storage.AddItems(new ItemBundle(p.item, (uint)bonus, 100u));
-                    parts.Add($"+{added} {p.itemName}");
-                }
-                if (parts.Count > 0)
-                    LiveStockMarketMod.Log.Msg($"{Tag} Pig butchered at '{barn.displayName}' ({herd.healthStatusIndicator}): {string.Join(", ", parts.ToArray())} on top of the carcass.");
-            }
-            catch (Exception ex)
-            {
-                LiveStockMarketMod.Log.Warning($"{Tag} PigHusbandry.OnSlaughter: {ex.Message}");
-            }
-        }
-
-        private static float MultiplierFor(ItemID id)
-        {
-            if (id == ItemID.Meat)   return MeatMult;
-            if (id == ItemID.Tallow) return TallowMult;
-            if (id == ItemID.Hide)   return HideMult;
-            return 1f;
         }
 
         private static void LogMissing(string what)

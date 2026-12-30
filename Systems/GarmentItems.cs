@@ -14,7 +14,7 @@ namespace LiveStockMarket.Systems
         public static readonly ModItemDef WinterBoots = new ModItemDef
         {
             Name = "ItemWinterBoots",
-            Id = (ItemID)((int)ItemID.MAX + 2),
+            Id = (ItemID)(ModItems.GameMaxId + 2),
             TemplateName = "ItemShoes",
             TemplateId = ItemID.Shoes,
             DisplayName = "Winter Boots",
@@ -27,7 +27,7 @@ namespace LiveStockMarket.Systems
         public static readonly ModItemDef WinterCloak = new ModItemDef
         {
             Name = "ItemWinterCloak",
-            Id = (ItemID)((int)ItemID.MAX + 3),
+            Id = (ItemID)(ModItems.GameMaxId + 3),
             TemplateName = "ItemHideCoat",
             TemplateId = ItemID.HideCoat,
             DisplayName = "Winter Cloak",
@@ -40,7 +40,7 @@ namespace LiveStockMarket.Systems
         public static readonly ModItemDef WoolenClothes = new ModItemDef
         {
             Name = "ItemWoolenClothes",
-            Id = (ItemID)((int)ItemID.MAX + 4),
+            Id = (ItemID)(ModItems.GameMaxId + 4),
             TemplateName = "ItemLinenClothes",
             TemplateId = ItemID.LinenClothes,
             DisplayName = "Woolen Clothes",

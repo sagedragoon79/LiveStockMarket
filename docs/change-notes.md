@@ -2,6 +2,21 @@
 
 Newest first. Paste the BBCode block of a version into the Workshop change note when publishing it.
 
+## 1.3.0 — December 29, 2026
+
+```
+[h2]1.3.0 — 1.2 playtest fix, Prepare for Removal[/h2]
+[list]
+[*]Fixed for the Farthest Frontier 1.2 playtest: sheep gave blueprints instead of wool, because the game's new Blueprints item took the item number the mod used for wool. The mod now runs on both 1.1 and 1.2. Wool and the garments also have rows in 1.2's reworked Trading Center window. Blueprints your sheep already produced may stay blueprints.
+[*]Prepare For Removal: a new switch, in a Removal group in the settings, that converts the open save so it loads in the game without the mod. Sheep and Pig barns become goat barns, wool becomes hides one for one, and Winter Boots, Winter Cloaks and Woolen Clothes become shoes, hide coats and linen clothes with their wear kept. The mod's recipes finish their work orders and turn off, and the quotas, storage filters and Trading Center requests for the mod's items are cleared. Every herd is held at its vanilla size and the extra animals go to the butcher, so build more barns first if you want to keep them. Then save to a new slot, so you keep the original, and unsubscribe. Only the open save is affected.
+[*]A relocated Sheep or Pig barn keeps its mode and its fleece growth, even if you save while it is being rebuilt.
+[*]Fixed: upgrading a Sheep barn to tier 2 reset its fleece growth.
+[*]The badge over a Sheep or Pig barn on the map shows a sheep or pig head instead of a goat, and so does the barn list when you divide a herd.
+[*]Sheep at the butcher: one and a quarter times the meat and one and a half times the tallow of a goat, the same hide, and the wool on their back. The three multipliers are settings, in a Sheep group that now also holds the shearing settings.
+[*]Butchering bonuses carry fractions over to the next animal, so a multiplier such as 1.25 adds up exactly over a herd. This applies to pigs too.
+[/list]
+```
+
 ## 1.2.1 — October 21, 2026
 
 ```

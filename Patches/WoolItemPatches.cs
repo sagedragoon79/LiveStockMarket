@@ -261,7 +261,7 @@ namespace LiveStockMarket.Patches
         {
             try
             {
-                if (!ModItems.IsRegistered) return;
+                if (!ModItems.IsRegistered || RemovalPrep.Active) return;   // a save prepared for removal keeps mod items out of filters
                 var list = AllowableList(__instance);
                 if (list == null) return;
                 var user = __instance.userDefinedAllowableItems;

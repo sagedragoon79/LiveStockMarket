@@ -43,6 +43,8 @@ How it works (the author's building-work-modes pattern, ported from Warden of th
 
 ### Uninstall warning
 
+Superseded in 1.3.0 by the Prepare for removal switch (see "1.3.0: Prepare for removal"). The original note:
+
 Items have no missing-mod path in Farthest Frontier. A save that contains wool, loaded without this mod, logs errors for every wool bundle and may misbehave. Worse, the resource manager saves a record for any item whose quota or production limit was changed from the defaults, and on load it looks that record up by name with no null check: a save where wool's quota was ever changed will not load without the mod. Before removing the mod: reset wool's quota and production limit to automatic, sell or use up all wool, then save. A save written by v0.2.3 also carries a marker inside the Trading Center's own data; load and re-save it with v0.2.4 or later before uninstalling, and it's gone. Put this in the mod description when it ships.
 
 ### In-game checks for step 2
@@ -241,6 +243,71 @@ The script copies `art/Pig/export/*` into `unity/bundler/Assets/Pig/` and `art/P
 9. Hover and click a pig: the name reads "Pig" with the single pig icon, and its window shows the 192×256 portrait. Open the barn: the Misc block shows the single pig for herd health and the double pig for population, and the divide and slaughter buttons show the pig. Expect three `ModIcons: loaded 'LSM.pig_...'` lines and no `missing` line.
 10. Sounds. Expect `audio: 17 grunt(s), 6 squeal(s), breathing 15.2 s` on the `PigAssets` line, `PigSounds: routing through mixer group '...'` once pigs exist, and `PigSounds: first grunt` within about 20 s of game time. Grunts come from the pigs' positions and fade by 40 m; zoom in close for the breathing; a slaughtered pig squeals. The game's sound sliders and pause apply. Move the Sounds sliders live to check volume and range. Click a pig: a grunt, no bell and no bleat, and `PigSounds: first pig click answered with ...` in the log; a goat or a sheep still rings and bleats. Click a Pig Barn: the same grunt and `first Pig Barn click answered`; a Goat Barn or Sheep Barn keeps its own sound, and the barn goes back to it when switched out of Pigs. Move **Click Grunt** to hear each candidate.
 
+## 1.3.0: Prepare for removal
+
+`Systems/RemovalPrep.cs`. A `PrepareForRemoval` switch (Keep Clarity group Removal) that makes the open save load cleanly in the game without the mod, replacing the six manual removal steps. The research behind it, with decompile line numbers, is in the knowledge base: `items-system.md`, "Making a save safe to load without the mod".
+
+| Piece | How |
+|---|---|
+| The switch | Acts only with a game loaded (`GameManager.isGameFinishedLoading`); otherwise turns itself back off. Never armed across a restart (reset in `Register`) or another game (reset when the Frontier or Map scene loads). A programmatic reset also writes the file (`cfgCategory.SaveToFile`): MelonLoader reloads `MelonPreferences.cfg` when it changes, so a stale `true` would switch it on again on the next edit. The value-changed handler only queues; `Tick` (from `OnUpdate`) acts on the main thread, because the file watcher can deliver a hand edit on a worker thread. |
+| Barns | Every `GoatBarn` not in Goats mode goes through `GoatBarnModeStore.SetMode`, the button's path. A barn in the middle of a move has its carried mode reset (`RelocationPatches.ResetCarriedMode`). |
+| Herds | `LivestockCapacity.ForceVanilla` makes every multiplier 1 for the session, then `ApplyPrefs` trims each herd-size setting above the vanilla maximum, and vanilla's setter queues the butcher. The sliders keep their values; turning the switch off follows them again. |
+| Recipes | In-progress work orders of the mod's recipes are completed (`ManufactureWorkOrder.CompleteWorkOrder`, the upgrade path vanilla uses), so their output gets converted; the recipes are turned off per building (`SetManufactureDefStatus`) and `DebugCheckWorkAvailability` drops the wool stocking requests. Recipes are matched by the `LSM_` name prefix or the fixed guid prefix. |
+| Quotas | Each mod item's `ItemInfo` goes back to the defaults that write no record (`ResourceManager.Load` has no null check on the name); producers stopped by a production limit are released with `OnProductionLimitRemoved`. Per-storage quotas (saved by raw ItemID) are cleared with `StorageQuotaHandler.ClearQuotasForItem`, cached ones removed. |
+| Filters | Mod items come out of every storage building's `allowableItems` and `userDefinedAllowableItems` (not through `RemoveUserDefinedAllowableItem`, which caches a quota for the item); `OnUserDefinedAllowableItemsChanged` refreshes. `AddAllowableItems` stops adding mod items while the switch is on. |
+| Trade | A Trading Center request (`requestedItemID`) or a merchant's assigned request for a mod item goes back to `ItemID.Unassigned`: saved as a raw ItemID, it breaks the next merchant without the mod. |
+| Raids | Raid loot tables (`RaiderGroup.stolenItems` / `droppedItems`, item-keyed dictionaries) merge mod keys into the vanilla key; a raider's stolen goods are converted. |
+| Stock | Every building's public, workshop, resident and trader storage, every merchant wagon, every villager's worn clothing, then every other `ReservableItemStorage` in the scene. `CancelReservationsAndRemoveItem` takes a mod stack out the vanilla way; `new ItemBundle(vanilla).AddItems(stack)` keeps the wear histogram; the vanilla stack is added before the mod stack is removed so an emptied pile doesn't destroy itself. A barn's stock, a workshop's input that none of its recipes uses, and a garment on a villager who already wears the vanilla item are dropped beside the owner (`MiscUtilities.DropItemBundleOnGround`) instead: a second coat on a soldier would double its warmth and armor. Carried goods (`temporaryInventory`) are never converted mid-delivery. |
+| Moves | A build site's `RelocationData` carries the moving building's stock lists, filters, quotas, request and work orders, and is saved with the site: all cleaned, and mod-recipe work orders removed (an order that finds no recipe after the move idles the workshop for good). |
+| Saving | While the switch is on, a `SaveManager.SaveInternal` prefix repeats the clean-up; an `Item.Save` prefix writes any mod item record still left (goods in transit) under its template's name; and a `VillageStats.Save` prefix takes the mod's names out of the statistics tables for the write only (a finalizer puts them back). `VillageStats.Awake` seeds a table entry for every registered item, and a name with no item entry breaks the Reports window's Items tab without the mod. |
+
+### In-game checks for Prepare for removal
+
+1. Launch. The log shows `RemovalPrep: patched Item.Save`, `... SaveManager.SaveInternal` and `... VillageStats.Save`.
+2. On a save with Sheep and Pig barns, wool in storehouses, garments worn and in stock, a garment recipe in progress, a quota on wool and herds above the vanilla size: turn on **Prepare For Removal**. The log prints `Prepare for removal: N Sheep or Pig barn(s) switched to Goats; ... ; <counts>`. The barns read Goat Barn, storehouses hold hides instead of wool, villagers wear shoes, hide coats and linen clothes, and the recipes are unticked.
+3. Save. The log may print `cleaned up before saving` and `item record(s) still in transit were saved under their vanilla names`.
+4. Quit, move the DLL out of `Mods`, and load that save without the mod. It loads, the Settlement Items window and the Reports window's Items tab open, the storehouses show hides where the wool was, and the next merchant arrives normally. The Unity log is off in this install, so judge by behavior.
+5. Turn the switch on from the main menu: the log says to load a save first, and the switch is off again.
+
+## 1.3.0: Relocation keeps the barn's mode
+
+`Patches/RelocationPatches.cs`. A relocated Sheep or Pig barn came back as Goats, because the mode store is keyed by position and the move builds a new instance elsewhere. The patch rides vanilla's `RelocationData`, the way Warden of the Wilds does for its buildings: a `LivestockBuilding.PreRelocate` postfix records the mode and sheep-days against the object, and a `PostRelocate` prefix stores the mode for the new position and applies the setup clone before vanilla adopts the herd (the postfix re-applies the name). Unlike Warden of the Wilds, the carried mode also survives a save made mid-move: the destination `LivestockBuildingBuildSite` saves the `RelocationData`, and a postfix on its declared `Save`/`Load` appends `'LSMR'`, version, mode and sheep-days at the true end of the site's tagged data (peek-and-rewind read). The herd's own save is not an option: herds are written inside `AnimalManager.Save` with more data after them. The same hooks fix a bug in the tier upgrade, which reset fleece growth: the sheep-days lived on the old instance's `SheepBarnState`. Details in the knowledge base, `building-work-modes.md`, "Relocation and upgrade carry-over".
+
+### In-game checks for relocation
+
+1. Relocate a Sheep barn with some fleece growth. When the new barn is built, it is a Sheep Barn and the log prints `Relocated 'Sheep Barn' (GoatBarn #N): mode Sheep, sheep-days N` with the barn's sheep-days before the move. A `(carried ...)` suffix means the new barn ended up with something other than what was carried.
+2. Relocate a Pig barn, and save and reload after the old barn is torn down but before the new one is built. The log prints `barn move in progress at '...' carries mode Pigs`, and the finished barn is a Pig Barn.
+3. Upgrade a Sheep or Pig barn to tier 2: the log prints `Upgraded 'Large Sheep Barn' (GoatBarn #N): mode Sheep, sheep-days N` with the sheep-days it had before. Plain goat barns with no fleece growth banked log nothing.
+
+## 1.3.0: Sheep at the butcher
+
+`Systems/Butchering.cs` (the pig bonus code, moved and shared). A sheep yields the goat carcass plus (multiplier − 1) × the carcass recipe's amount per product, meat 1.25, tallow 1.5 and hide 1 by default, and its fleece: what a shearing in progress has left (`milkUnitsRemaining`), nothing during the season if it was already shorn (`milkingCooldownDays > 0`), otherwise the barn's current per-sheep yield. Bonus fractions carry over per barn and product (`SheepBarnState.ButcherCarry`, not saved), so 1.25 on a base of one meat gives an extra meat every fourth sheep instead of rounding to nothing; the pig multipliers use the same carry. The shearing settings and the three multipliers share a Sheep group in Keep Clarity.
+
+### In-game check for sheep butchering
+
+Lower a Sheep barn's herd size by one. The log prints `Sheep butchered at '...' (Healthy): +... ItemMeat, +... ItemTallow, +N ItemWool (fleece) on top of the carcass.`
+
+## 1.3.0: Sheep and pig heads on the map badge and the divide-herd picker
+
+`Patches/SheepBarnUiPatches.cs`. Two more widgets pick their animal picture from the building's type, like the barn window did: the map badge over a livestock building (`UIBarnSubWidget`: animal picture, `x16` count, health and grazing bars; `SetLiveStockIcon` sets its serialized `goatSprite` for every `GoatBarn`) and each barn in the divide-herd picker (`UISelectGameObjectWindow_BarnWidget.Init(LivestockBuilding)`: `uiAssetMap.goatIcon` and `goatOverpopulationIcon`). Init postfixes put the single sheep or pig head on the badge and the picker's animal icon, and the double heads on the picker's herd picture, following the Sheep Model and Pig Model settings; a mode change or a change of either setting redraws them. The picker's picture of the barn building (`barnGoatImg`) stays.
+
+In-game check: on the map, the badge over a Sheep barn shows a sheep head and a Pig barn's a pig head; switch a barn's mode and its badge follows. Divide a herd: each Sheep or Pig barn in the list shows its own heads.
+
+## 1.3.0: Running on the 1.2 playtest (December 14, 2026)
+
+The 1.2.0p1 playtest (MVID 87e68db7-bdbc-4567-8338-71cc9a5e5519; diff in `ClaudeCodeLocalSessions/AssemblyCSharp_Decompiled_2026-12-14_v1.2.0p1/DIFF-vs-2026-10-09.md`) broke three things, all fixed so one DLL runs on 1.1 and 1.2:
+
+- **Item IDs.** `ItemID.MAX` is an enum constant, so the compiler baked 1.1's value (90) into the DLL. 1.2 added `PestCarcass` (90) and `Blueprints` (91); MAX is 92. A 1.1-built DLL gave wool 91 (Blueprints) and Winter Boots 92 (MAX). `ModItems.GameMaxId` now reads the loaded enum at startup. Never write `ItemID.MAX` in code. Saves store item names, so saves from either version keep their wool and garments; IDs differ between game versions.
+- **`SaveManager.SaveInternal`** gained `bool isAutoSave`; RemovalPrep patches whichever signature exists.
+- **`MiscUtilities.DropItemBundleOnGround`** gained `bool isStolen = false`. A direct call binds to the build's signature and throws `MissingMethodException` on the other version, so RemovalPrep calls it by reflection.
+
+Everything else the mod patches or reflects is unchanged in 1.2 (checked member by member), and the mod compiles cleanly against 1.2. 1.2's Trading Center overhaul, handled the same day:
+
+- **Rows.** The 1.2 window builds its rows from `TradeManager.sortedTraderGoods`, which `TradeManager.Awake` fills once from the merchants' goods lists, before `WoolTrade` injects its merchant lines. `WoolTrade.EnsureGoodsEntries` adds a `GoodsEntry` (buy and sell flags from the injected lines) and a row in the game's ordinal order, by reflection, so it is a no-op on 1.1. Log: `N mod items added to the Trading Center's goods rows`.
+- **Removal.** The new per-item tables are name-keyed and load unchecked. Without the mod a town quota throws every month (`UpdateQuotaTarget` dereferences `GetItemInfo(name)`); the rest are inert. RemovalPrep's `ClearTradingCenterTables` clears town and trader quotas, manual-transfer countdowns, auto-buy, auto-sell and auto-transfer entries, and `TradeManager.supplyDemandDict` entries for the mod's items. Details: knowledge base `items-system.md`, "Trading Center in 1.2".
+
+In-game check on 1.2: wool and the three garments have rows in the Trading Center window, can be bought and sold, and take quotas and auto-trades.
+
 ## Fix in 1.2.1: soldiers and guards in a Winter Cloak lacked armor
 
 Reported by a player on 1.2.0: archers and light infantry use the hide coat as armor; one wearing a Winter Cloak showed a missing armor icon and never equipped a hide coat, so the player stopped making cloaks.
@@ -364,8 +431,8 @@ The `anchor=` value in the injection log line says which placement path ran.
 
 ## Known limitations (step 1)
 
-- **Relocating a barn resets it to Goats.** Relocation destroys the old instance and builds a new one elsewhere, so the position key no longer matches. Warden of the Wilds solved this for the graveyard with `Relocate` / `ConstructionComplete` postfixes; port that once the mode drives behavior.
-- **Uninstalling the mod** leaves 8 orphaned bytes at the end of each goat barn's tagged save data. Vanilla never reads them, but test a round-trip before shipping.
+- **Relocating a barn resets it to Goats.** Fixed in 1.3.0, see "1.3.0: Relocation keeps the barn's mode".
+- **Uninstalling the mod** leaves 12 orphaned bytes at the end of each goat barn's tagged save data. Vanilla never reads them. Since 1.3.0, Prepare for removal handles everything else.
 
 ## Later steps
 

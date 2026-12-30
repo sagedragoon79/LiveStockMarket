@@ -1,14 +1,16 @@
 # Live-Stock Market
 
-A wool economy, a pig pen and room for bigger herds in Farthest Frontier (v1.1.x, MelonLoader 0.7). Turn a goat barn into a sheep barn or a pig barn: shear wool every year and craft it into warmer clothing, or let pigs root up mushrooms in the woods and butcher them for extra meat and tallow. Every livestock building can hold up to twice its vanilla herd. By SageDragoon.
+A wool economy, a pig pen and room for bigger herds in Farthest Frontier (v1.1.x and the 1.2 playtest, MelonLoader 0.7). Turn a goat barn into a sheep barn or a pig barn: shear wool every year and craft it into warmer clothing, or let pigs root up mushrooms in the woods and butcher them for extra meat and tallow. Every livestock building can hold up to twice its vanilla herd. By SageDragoon.
 
 ## What it adds
 
-**Sheep barns.** Every goat barn, both tiers, has Goats / Sheep / Pigs buttons on its portrait. Switch to Sheep and the barn becomes a Sheep Barn: its animals turn into sheep, newborns and goats bought from traders arrive as sheep, and the herders shear wool in season instead of milking. Switch back and everything returns to goats. The choice is saved with the barn.
+**Sheep barns.** Every goat barn, both tiers, has Goats / Sheep / Pigs buttons on its portrait. Switch to Sheep and the barn becomes a Sheep Barn: its animals turn into sheep, newborns and goats bought from traders arrive as sheep, and the herders shear wool in season instead of milking. Switch back and everything returns to goats. The choice is saved with the barn and moves with it when you relocate or upgrade the barn. The barn window, the badge over the barn on the map and the barn list for dividing a herd show sheep heads, or pig heads for a Pig Barn.
 
 **Wool.** A new item. It is stored wherever hides are, counted under Produced Materials in the Settlement Items window, and traded: the agricultural trader and the hunter-and-herder trader may carry it, and the Trading Center buys and sells it.
 
 **Shearing.** Sheep grow a fleece over the year (240 days by default) and are shorn during the shearing season (days 78 to 200 by default, the goat milking window), once per year. A fully grown fleece yields 4 wool per sheep; a younger fleece yields proportionally less. Fleece growth banks across a switch to Goats and back.
+
+**Butchering sheep.** A butchered sheep gives one and a quarter times the meat and one and a half times the tallow of a goat, the same hide, and the wool on its back: what is left of a shearing in progress, nothing if it was shorn this season, otherwise what the next shearing would give. The three multipliers are settings.
 
 **Wool garments.** Three trade goods that double as warmer clothing. Each producer gets the garment as an extra recipe beside its vanilla one, so you set the mix with the usual sliders.
 
@@ -74,6 +76,9 @@ All in the `LiveStockMarket` section of `MelonPreferences.cfg`. "Live" means the
 | `WoolSecondsPerUnit` | 10 | Herder time per unit of wool. Live. |
 | `WoolGrowthDays` | 240 | Days in Sheep mode for a full fleece. Live. |
 | `SheepBarnWoolCapacity` | 300 | Wool a Sheep barn holds before haulers take it out. Live. |
+| `SheepMeatMultiplier` | 1.25 | Meat from a butchered sheep relative to a goat. Live. |
+| `SheepTallowMultiplier` | 1.5 | Tallow from a butchered sheep relative to a goat. Live. |
+| `SheepHideMultiplier` | 1.0 | Hide from a butchered sheep relative to a goat. Live. |
 | `SheepVisuals` | true | Sheep model, name and icon in Sheep barns. Live. |
 | `SheepUseGameShader` | true | The goat's own material with the sheep textures. Off = the plain bundled material. Live. |
 | `PigMeatMultiplier` | 2.0 | Meat from a butchered pig relative to a goat. Live. |
@@ -102,12 +107,11 @@ All in the `LiveStockMarket` section of `MelonPreferences.cfg`. "Live" means the
 | `CapacityStable` | 1.0 | Maximum number of horses in a stable relative to vanilla, 1 to 2. Live. |
 | `CapacityDogKennel` | 1.0 | Maximum number of dogs in a kennel relative to vanilla, 1 to 2. Live. |
 | `CapacityCatKennel` | 1.0 | Maximum number of cats in a kennel relative to vanilla, 1 to 2. Live. |
+| `PrepareForRemoval` | false | Converts the open save so it loads without the mod. See "Removing the mod". Turns itself off when you load another game or restart. |
 
 ## Known limitations
 
-- A relocated Sheep or Pig barn comes back as a goat barn. Switch it again.
 - On a save from before the mod, or from before the garments existed, tick wool and the garments once in the Trading Center's filter. Storehouses, depots, stockyards, granaries, root cellars, treasuries and markets tick them automatically.
-- Slaughtering a sheep yields the goat's meat, hide and tallow.
 - The sheep's fleece shades a little unevenly at some angles, and the barn's grazing, herd-size and divide buttons keep their goat artwork.
 - A pig's coat (pink, black or spotted) is rolled again each time the save loads, and an idle pig stands still: there is no fidget animation.
 - A walking pig's legs move slower than the ground it covers. Its walk clip has a much shorter stride than the goat's, and pigs travel at the goat's speed.
@@ -116,16 +120,24 @@ All in the `LiveStockMarket` section of `MelonPreferences.cfg`. "Live" means the
 
 ## Removing the mod
 
-Farthest Frontier has no graceful path for items it does not know, and a save that ever changed the quota or production limit of a mod item keeps a record the game looks up by name with no null check. Before removing the mod from a save:
+Farthest Frontier has no graceful path for items it does not know, so a save that still holds wool, a garment or one of their settings does not load cleanly without the mod. The **Prepare For Removal** switch converts a save for you:
 
-1. Switch every Sheep barn and Pig barn back to Goats.
-2. Set every capacity setting back to 1 and let the butcher bring each herd down to its vanilla size. A herd left above it takes the crowding penalty until it shrinks.
-3. Set the quota and production limits of wool and the three garments back to automatic.
-4. Use up or sell all wool and garments, on villagers included (they wear out).
-5. Turn the Candle Shop's tallow candle recipe off and let its current work order finish.
-6. Save. Then remove the DLL.
+1. Load the save you want to keep playing without the mod.
+2. If you want to keep the extra animals of herds above the vanilla size, build more barns and divide those herds first.
+3. Turn on **Prepare For Removal**: in Keep Clarity's F10 panel under Live-Stock Market, or by setting `PrepareForRemoval = true` in `UserData/MelonPreferences.cfg` while the save is loaded. The log confirms what was converted.
+4. Save to a new slot, so you keep the original. Then remove the DLL.
 
-Mushrooms are a vanilla item, so a Pig barn's stock needs no cleanup. A save loaded without the mod while it still holds wool or garments logs errors for every stack and may misbehave.
+What the switch does to the open save:
+
+- Every Sheep barn and Pig barn becomes a goat barn again, including one in the middle of a move.
+- Wool becomes hides one for one. Winter Boots become shoes, Winter Cloaks hide coats and Woolen Clothes linen clothes, keeping their wear; villagers keep wearing them. Converted stock stays where it was, with three exceptions that land on the ground beside their owner for haulers to store: a barn's wool, wool in a workshop that has no use for hides, and a garment on a villager who already wears the vanilla item.
+- The garment and tallow candle recipes finish their current work orders and turn off in every building.
+- The quota and production limits of wool and the garments go back to automatic, and their per-storage quotas, Trading Center requests and storage filter entries are cleared.
+- Every livestock building is held at its vanilla maximum herd size. Herds above it go to the butcher over the next days; a herd still above it when you remove the mod takes the crowding penalty until the butcher brings it down.
+
+While the switch is on, every save repeats the clean-up first, leaves the mod's item names out of the village statistics, and writes any wool or garment still in a hauler's hands under its vanilla name. The switch acts only on the save that is open. It turns itself off when you load another game or restart, so it never touches another save. Turning it off again only lets herd sizes follow the capacity settings again; converted items stay converted.
+
+Mushrooms are a vanilla item, so a Pig barn's stock needs no cleanup. The mod leaves a few bytes in each goat barn's and storage building's save data, which the game ignores.
 
 ## Building from source
 

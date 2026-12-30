@@ -23,9 +23,10 @@ using LiveStockMarket.Systems;
 //      Goats mode it only adds the wool side (leftover wool) and lets vanilla run.
 //    • OnDayPassed (prefix): sheep-days growth and the season-start yield lock,
 //      before vanilla queues that day's animals; truffle pigs' daily mushrooms.
-//    • Pigs mode: milkingItemID is Mushroom (product line + capacity), a third
-//      permanent take-out request carries mushrooms, and SlaughterAnimalInHerd
-//      (prefix) adds the pig's bonus meat / tallow / hide.
+//    • Pigs mode: milkingItemID is Mushroom (product line + capacity) and a third
+//      permanent take-out request carries mushrooms.
+//    • SlaughterAnimalInHerd (prefix): a sheep's or pig's bonus meat / tallow /
+//      hide, and a sheep's fleece (Systems/Butchering).
 // ─────────────────────────────────────────────────────────────────────────────
 
 namespace LiveStockMarket.Patches
@@ -60,7 +61,7 @@ namespace LiveStockMarket.Patches
                 PatchOne(harmony, "OnWorkerRemoved", new[] { typeof(IWorker) }, prefix: null, postfix: nameof(OnWorkerRemovedPostfix), what: "wool request workers");
                 PatchOne(harmony, "CheckWorkAvailabilityForTransferringMilk", new[] { typeof(bool) }, prefix: nameof(TransferAvailabilityPrefix), postfix: null, what: "milk + wool take-out");
                 PatchOne(harmony, "OnDayPassed", new[] { typeof(DayPassedEvent) }, prefix: nameof(OnDayPassedPrefix), postfix: null, what: "wool growth + truffle pigs");
-                PatchOne(harmony, "SlaughterAnimalInHerd", new[] { typeof(LivestockAnimal) }, prefix: nameof(SlaughterPrefix), postfix: null, what: "pig butchering yields");
+                PatchOne(harmony, "SlaughterAnimalInHerd", new[] { typeof(LivestockAnimal) }, prefix: nameof(SlaughterPrefix), postfix: null, what: "sheep and pig butchering yields");
                 // SetLoadedHerd does `herdToSet.herdSetupData = herdSetupData` (the building's
                 // field) on every adoption path — tier upgrade (PostRelocate), Start for an
                 // abandoned herd, load finalize. A new instance's field is the goat asset, so
@@ -264,7 +265,7 @@ namespace LiveStockMarket.Patches
         // ── Butchering (PREFIX: the animal is still in the herd, the carcass not yet added) ──
         private static void SlaughterPrefix(LivestockBuilding __instance, LivestockAnimal animalToSlaughter)
         {
-            if (__instance is GoatBarn barn) PigHusbandry.OnSlaughter(barn, animalToSlaughter);
+            if (__instance is GoatBarn barn) Butchering.OnSlaughter(barn, animalToSlaughter);
         }
 
         // ── Herd adoption ─────────────────────────────────────────────────────

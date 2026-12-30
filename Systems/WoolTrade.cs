@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
@@ -61,6 +63,7 @@ namespace LiveStockMarket.Systems
 
                 EnsureListedAtTradingPost(gm.tradeManager);
                 int defs = InjectMerchantGoods();
+                EnsureGoodsEntries(gm.tradeManager);
                 ClearLegacyForcedStock(gm.tradeManager);
                 if (defs > 0)
                 {
@@ -92,6 +95,78 @@ namespace LiveStockMarket.Systems
             catch (Exception ex)
             {
                 LiveStockMarketMod.Log.Warning($"{Tag} WoolTrade.EnsureListedAtTradingPost: {ex.Message}");
+            }
+        }
+
+        // 1.2 (v1.2.0p1): the Trading Center window builds its rows from
+        // TradeManager.sortedTraderGoods, which TradeManager.Awake fills once from the
+        // merchants' goods lists — before this injection runs. Each mod item gets a
+        // GoodsEntry (buy/sell flags from the merchant lines) and a sorted row.
+        // Reflection only: the fields and nested types don't exist in 1.1, where the
+        // window still reads traderGoods and this is a no-op.
+        private static readonly FieldInfo GoodsByNameField = AccessTools.Field(typeof(TradeManager), "itemNameToGoodsEntry");
+        private static readonly FieldInfo SortedGoodsField = AccessTools.Field(typeof(TradeManager), "sortedTraderGoods");
+
+        public static void EnsureGoodsEntries(TradeManager tm)
+        {
+            try
+            {
+                if (tm == null || GoodsByNameField == null || SortedGoodsField == null) return;
+                var byName = GoodsByNameField.GetValue(tm) as IDictionary;
+                var sorted = SortedGoodsField.GetValue(tm) as IList;
+                if (byName == null || sorted == null) return;
+                var entryType = GoodsByNameField.FieldType.GetGenericArguments()[1];
+                var rowType = SortedGoodsField.FieldType.GetGenericArguments()[0];
+                var buyField = AccessTools.Field(entryType, "buy");
+                var sellField = AccessTools.Field(entryType, "sell");
+                var rowItem = AccessTools.Field(rowType, "item");
+                var rowEntry = AccessTools.Field(rowType, "entry");
+                if (buyField == null || sellField == null || rowItem == null || rowEntry == null) return;
+
+                var merchants = CollectDefinitions();
+                int added = 0;
+                foreach (var def in ModItems.All)
+                {
+                    bool buy = false, sell = false;
+                    foreach (var m in merchants)
+                        foreach (var g in m.goodsList ?? new List<MerchantGoods>())
+                            if (g != null && g.itemName == def.Name)
+                            {
+                                buy |= g.buyProbability > 0;
+                                sell |= g.sellProbability > 0;
+                            }
+                    if (!buy && !sell) continue;
+
+                    object entry = byName.Contains(def.Name) ? byName[def.Name] : null;
+                    if (entry == null)
+                    {
+                        entry = Activator.CreateInstance(entryType);
+                        byName[def.Name] = entry;
+                    }
+                    if (buy) buyField.SetValue(entry, true);
+                    if (sell) sellField.SetValue(entry, true);
+
+                    bool listed = false;
+                    int insertAt = sorted.Count;
+                    for (int i = 0; i < sorted.Count; i++)
+                    {
+                        string item = rowItem.GetValue(sorted[i]) as string;
+                        if (item == def.Name) { listed = true; break; }
+                        if (insertAt == sorted.Count && string.CompareOrdinal(item, def.Name) > 0) insertAt = i;
+                    }
+                    if (listed) continue;
+                    var row = Activator.CreateInstance(rowType);
+                    rowItem.SetValue(row, def.Name);
+                    rowEntry.SetValue(row, entry);
+                    sorted.Insert(insertAt, row);   // the game's own order: ordinal by name
+                    added++;
+                }
+                if (added > 0)
+                    LiveStockMarketMod.Log.Msg($"{Tag} WoolTrade: {added} mod items added to the Trading Center's goods rows ({sorted.Count} rows).");
+            }
+            catch (Exception ex)
+            {
+                LiveStockMarketMod.Log.Warning($"{Tag} WoolTrade.EnsureGoodsEntries: {ex.Message}");
             }
         }
 

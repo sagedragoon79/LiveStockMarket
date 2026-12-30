@@ -50,9 +50,15 @@ namespace LiveStockMarket.Systems
 
         private static string Tag => LiveStockMarketMod.LogTag;
 
+        /// <summary>Set by Prepare for removal: every building type runs at its vanilla
+        /// maximum for the rest of the session, whatever the sliders say. Cleared on the
+        /// next map load.</summary>
+        internal static bool ForceVanilla;
+
         // ── settings ─────────────────────────────────────────────────────────
         internal static float Multiplier(Kind kind)
         {
+            if (ForceVanilla) return 1f;
             var e = Entry(kind);
             return e == null ? 1f : Mathf.Clamp(e.Value, MinMultiplier, MaxMultiplier);
         }

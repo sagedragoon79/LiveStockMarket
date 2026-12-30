@@ -13,7 +13,7 @@ namespace LiveStockMarket.Systems
         public const string TemplateItemName  = "ItemHide";   // numbers, category, storage placement
         public const string CarryPropItemName = "ItemFlax";   // carried mesh: a cream bundle
 
-        public static readonly ItemID ItemId = (ItemID)((int)ItemID.MAX + 1);
+        public static readonly ItemID ItemId = (ItemID)(ModItems.GameMaxId + 1);
 
         public const string DisplayName = "Wool";
         public const string DetailedDescription = "Raw wool shorn from sheep. Spun and woven into cloth.";
